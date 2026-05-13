@@ -47,7 +47,7 @@ class ImageNet1K(Dataset):
 		super().__init__(dataset_dir)
 
 		self.num_class = 1000
-		self.ignore_label = 255
+		self.ignore_label = 1001
 		self.val_image_count = 50000
 
 		# ImageNet classification models typically use 224x224 inputs.
