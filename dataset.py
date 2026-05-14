@@ -304,3 +304,8 @@ class Dataset(object):
             random_erase=self.random_erase,
             random_noisy_eval_level=self.random_noisy_eval_level,
         )
+
+
+    def configure_model(self, model):
+        """Hook for datasets to configure model-specific training settings."""
+        pass
