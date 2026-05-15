@@ -306,6 +306,6 @@ class Dataset(object):
         )
 
 
-    def configure_model(self, model):
+    def configure_model(self, distribute_strategy, model):
         """Hook for datasets to configure model-specific training settings."""
         pass
