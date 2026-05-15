@@ -368,7 +368,7 @@ class ImageNet1K(Dataset):
 		)
 
 	def configure_model(self, model, epsilon=1e-6):
-		from iseg.losses.classification_soft_label_loss import ClassificationSoftLabelCrossentropyLoss
+		from iseg.losses.mask_loss import MaskLoss
 		from iseg.data_process.augments.classification_batch_mix_augment import ClassificationBatchMixAugment
 
 		mixup_enabled = (
@@ -385,8 +385,10 @@ class ImageNet1K(Dataset):
 		loss_label_smoothing = float(self.classification_label_smoothing) if batch_mix_enabled else 0.0
 
 		model.custom_main_loss_fn = partial(
-			ClassificationSoftLabelCrossentropyLoss,
+			MaskLoss,
+			use_dice_loss=False,
 			from_logits=True,
+			from_soft_label=True, # ClassificationBatchMixAugment always produces soft labels.
 			label_smoothing=loss_label_smoothing,
 		)
 
