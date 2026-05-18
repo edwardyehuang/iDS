@@ -22,6 +22,7 @@ from iseg.data_process.augments import (
 	ResizeShortEdgeImageAugment,
 )
 from iseg.data_process.pipeline import ClassificationAugmentationsPipeLine
+from iseg.utils.tensor_utils import get_tensor_shape, get_tensor_rank
 
 
 TRAIN_DIR = "train"
@@ -255,6 +256,31 @@ class ImageNet1K(Dataset):
 		label_tensor = tf.cast(label, tf.int32)
 
 		return image_tensor, label_tensor
+
+
+
+	def load_tf_data(self, training=False):
+
+		train_ds, val_ds = super().load_tf_data(training=training)
+
+		train_ds = train_ds.map(self._expand_label_dims_fn, num_parallel_calls=tf.data.experimental.AUTOTUNE)
+		val_ds = val_ds.map(self._expand_label_dims_fn, num_parallel_calls=tf.data.experimental.AUTOTUNE)
+
+		return train_ds, val_ds
+
+
+	def _expand_label_dims_fn (self, image, label):
+
+		if label is None:
+			return image, label
+
+		if get_tensor_rank(label) == 0:
+			label = tf.reshape(label, [1, 1])
+		else:
+			raise NotImplementedError("Only scalar labels are supported in _expand_label_dims_fn")
+
+		return image, label
+
 
 	def process_tensor_ds(self, ds, is_training=False):
 		if ds is None:
