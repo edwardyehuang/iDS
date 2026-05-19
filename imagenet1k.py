@@ -298,6 +298,9 @@ class ImageNet1K(Dataset):
 		return self._eval_augmentations_pipeline(ds)
 
 	def create_augment_pipeline(self, training=False):
+
+		epsilon=1e-6
+
 		target_h = self.crop_height
 		target_w = self.crop_width
 
@@ -351,10 +354,10 @@ class ImageNet1K(Dataset):
 				if self.random_brightness:
 					augments.append(RandomBrightnessAugment(execute_prob=0.5))
 
-			if self.classification_grayscale_prob > 0 + 1e-3:
+			if self.classification_grayscale_prob > epsilon:
 				augments.append(RandomGrayscaleImageAugment(execute_prob=self.classification_grayscale_prob))
 
-			if self.classification_gaussian_blur_prob > 0 + 1e-3:
+			if self.classification_gaussian_blur_prob > epsilon:
 				augments.append(RandomGaussianBlurImageAugment(
 					kernel_size=self.classification_gaussian_blur_kernel_size,
 					sigma_min=self.classification_gaussian_blur_sigma_range[0],
@@ -365,7 +368,7 @@ class ImageNet1K(Dataset):
 			if self.random_jepg_quality:
 				augments.append(RandomJEPGQualityAugment())
 
-			if self.classification_random_erasing_prob > 0 + 1e-3:
+			if self.classification_random_erasing_prob > epsilon:
 				augments.append(RandomErasingAugment(
 					prob=self.classification_random_erasing_prob,
 					min_area_size=self.classification_random_erasing_min_area_size,
@@ -381,7 +384,7 @@ class ImageNet1K(Dataset):
 			augments.append(ResizeShortEdgeImageAugment(short_edge=resize_short_edge))
 			augments.append(CenterCropImageAugment(target_h, target_w))
 
-			if self.random_noisy_eval_level > 0 + 1e-3:
+			if self.random_noisy_eval_level > epsilon:
 				augments.append(RandomNoisyEvalAugment(noise_level=self.random_noisy_eval_level))
 
 		pipeline_name = "imagenet1k_train_pipeline" if training else "imagenet1k_eval_pipeline"
