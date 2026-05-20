@@ -310,8 +310,6 @@ class ImageNet1K(Dataset):
 
 		augments = []
 
-		training = False
-
 		if training:
 			augments.append(RandomResizedCropImageAugment(
 				target_height=target_h,
