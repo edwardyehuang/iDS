@@ -62,7 +62,7 @@ class ImageNet1K(Dataset):
 		self.classification_crop_max_attempts = 10
 		self.eval_crop_pct = 0.875
 
-		self.classification_use_rand_augment = False
+		self.classification_use_rand_augment = True
 		self.classification_rand_augment_num_layers = 2
 		self.classification_rand_augment_magnitude = 9.0
 		self.classification_rand_augment_magnitude_max = 10.0
@@ -83,7 +83,7 @@ class ImageNet1K(Dataset):
 
 		# Optional timm-like classification secondary augments.
 		# Keep all defaults disabled so existing training behavior is unchanged.
-		self.classification_use_color_jitter = False
+		self.classification_use_color_jitter = True
 		self.classification_color_jitter_prob = 1.0
 		self.classification_color_jitter_random_order = True
 		self.classification_color_jitter_brightness_delta = 32.0
@@ -96,7 +96,7 @@ class ImageNet1K(Dataset):
 		self.classification_gaussian_blur_kernel_size = 23
 		self.classification_gaussian_blur_sigma_range = (0.1, 2.0)
 
-		self.classification_random_erasing_prob = 0.0
+		self.classification_random_erasing_prob = 0.25
 		self.classification_random_erasing_use_fill_noise_color = False
 		self.classification_random_erasing_min_area_size = 0.02
 		self.classification_random_erasing_max_area_size = 0.25
