@@ -23,7 +23,65 @@ from .voc2012 import get_colormap
 
 from iseg.data_process.augments.random_flip_augment import RandomFlipAugment, RandomFlipWithLabelSwapAugment
 
-CLASSES_FILENAME = "classes.txt"
+# Left/right mirrored part pairs as global label ids, in sync with
+# tools/convert_pascal_parts.py (and the generated classes.txt).
+# Used to swap label ids under horizontal flip augmentation.
+FLIP_SWAP_PAIRS = [
+    (3, 4),        # aeroplane.lwing <-> aeroplane.rwing
+    (15, 16),      # bird.leye <-> bird.reye
+    (20, 21),      # bird.lwing <-> bird.rwing
+    (22, 24),      # bird.lleg <-> bird.rleg
+    (23, 25),      # bird.lfoot <-> bird.rfoot
+    (30, 31),      # bus.leftside <-> bus.rightside
+    (34, 35),      # bus.leftmirror <-> bus.rightmirror
+    (43, 44),      # car.leftside <-> car.rightside
+    (47, 48),      # car.leftmirror <-> car.rightmirror
+    (56, 57),      # cat.leye <-> cat.reye
+    (58, 59),      # cat.lear <-> cat.rear
+    (63, 65),      # cat.lfleg <-> cat.rfleg
+    (64, 66),      # cat.lfpa <-> cat.rfpa
+    (67, 69),      # cat.lbleg <-> cat.rbleg
+    (68, 70),      # cat.lbpa <-> cat.rbpa
+    (73, 74),      # cow.leye <-> cow.reye
+    (75, 76),      # cow.lear <-> cow.rear
+    (78, 79),      # cow.lhorn <-> cow.rhorn
+    (82, 84),      # cow.lfuleg <-> cow.rfuleg
+    (83, 85),      # cow.lflleg <-> cow.rflleg
+    (86, 88),      # cow.lbuleg <-> cow.rbuleg
+    (87, 89),      # cow.lblleg <-> cow.rblleg
+    (92, 93),      # dog.leye <-> dog.reye
+    (94, 95),      # dog.lear <-> dog.rear
+    (99, 101),     # dog.lfleg <-> dog.rfleg
+    (100, 102),    # dog.lfpa <-> dog.rfpa
+    (103, 105),    # dog.lbleg <-> dog.rbleg
+    (104, 106),    # dog.lbpa <-> dog.rbpa
+    (110, 111),    # horse.leye <-> horse.reye
+    (112, 113),    # horse.lear <-> horse.rear
+    (117, 119),    # horse.lfuleg <-> horse.rfuleg
+    (118, 120),    # horse.lflleg <-> horse.rflleg
+    (121, 123),    # horse.lbuleg <-> horse.rbuleg
+    (122, 124),    # horse.lblleg <-> horse.rblleg
+    (126, 127),    # horse.lfho <-> horse.rfho
+    (128, 129),    # horse.lbho <-> horse.rbho
+    (136, 137),    # person.leye <-> person.reye
+    (138, 139),    # person.lear <-> person.rear
+    (140, 141),    # person.lebrow <-> person.rebrow
+    (147, 150),    # person.llarm <-> person.rlarm
+    (148, 151),    # person.luarm <-> person.ruarm
+    (149, 152),    # person.lhand <-> person.rhand
+    (153, 156),    # person.llleg <-> person.rlleg
+    (154, 157),    # person.luleg <-> person.ruleg
+    (155, 158),    # person.lfoot <-> person.rfoot
+    (162, 163),    # sheep.leye <-> sheep.reye
+    (164, 165),    # sheep.lear <-> sheep.rear
+    (167, 168),    # sheep.lhorn <-> sheep.rhorn
+    (171, 173),    # sheep.lfuleg <-> sheep.rfuleg
+    (172, 174),    # sheep.lflleg <-> sheep.rflleg
+    (175, 177),    # sheep.lbuleg <-> sheep.rbuleg
+    (176, 178),    # sheep.lblleg <-> sheep.rblleg
+    (182, 183),    # train.hleftside <-> train.hrightside
+    (189, 190),    # train.cleftside <-> train.crightside
+]
 
 
 class PascalParts(Dataset):
@@ -109,47 +167,15 @@ class PascalParts(Dataset):
         id of its horizontally mirrored counterpart (e.g. left leg <-> right
         leg). Ids without a mirrored counterpart map to themselves.
 
-        Pairs are derived from the part names in classes.txt: a part whose
-        name contains "left"/starts with "l" (left side) is paired with the
-        corresponding "right"/"r" part of the same class, if it exists.
+        The pairs are hardcoded (FLIP_SWAP_PAIRS) so this class is
+        self-contained; they must stay in sync with tools/convert_pascal_parts.py
+        (and the generated classes.txt).
         """
 
         swap_table = list(range(256))
 
-        classes_path = os.path.join(self.dataset_dir, CLASSES_FILENAME)
-
-        if not os.path.isfile(classes_path):
-            print(f"Warning: {classes_path} not found, flip will not swap left/right part labels")
-            return swap_table
-
-        with open(classes_path, "r") as f:
-            id_to_name = {}
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                gid, name = line.split(maxsplit=1)
-                id_to_name[int(gid)] = name
-
-        class_to_names = {}
-        for gid, name in id_to_name.items():
-            if gid == 0:  # background
-                continue
-            class_name, part_name = name.split(".", maxsplit=1)
-            class_to_names.setdefault(class_name, {})[part_name] = gid
-
-        for class_name, parts in class_to_names.items():
-            for part_name, gid in parts.items():
-                if "left" in part_name:
-                    mirror_name = part_name.replace("left", "right")
-                elif part_name.startswith("l"):
-                    mirror_name = "r" + part_name[1:]
-                else:
-                    continue
-
-                if mirror_name in parts:
-                    mirror_gid = parts[mirror_name]
-                    swap_table[gid] = mirror_gid
-                    swap_table[mirror_gid] = gid
+        for gid, mirror_gid in FLIP_SWAP_PAIRS:
+            swap_table[gid] = mirror_gid
+            swap_table[mirror_gid] = gid
 
         return swap_table
