@@ -102,7 +102,7 @@ class PascalParts(Dataset):
     label ids of mirrored part pairs (see create_augment_pipeline).
     """
 
-    def __init__(self, dataset_dir, background_to_ignore_label=True):
+    def __init__(self, dataset_dir, background_to_ignore_label=False):
 
         super().__init__(dataset_dir)
 
