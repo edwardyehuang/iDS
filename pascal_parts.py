@@ -36,7 +36,7 @@ class PascalParts(Dataset):
     Pascal-Part-58/108/201, where background is included as a class).
     """
 
-    def __init__(self, dataset_dir, background_to_ignore_label=False):
+    def __init__(self, dataset_dir, background_to_ignore_label=True):
 
         super().__init__(dataset_dir)
 
