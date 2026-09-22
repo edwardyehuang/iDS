@@ -68,6 +68,9 @@ class Dataset(object):
         self.tfrecord_jepg_quality = 100
         self.tfrecord_jepg_chroma_downsampling = False
 
+        self.tfrecord_use_interleave = True
+        self.tfrecord_interleave_cycle_length = 32
+
         self.apply_cache = False
 
         self.__train_augments_pipeline = None
@@ -117,22 +120,25 @@ class Dataset(object):
 
 
     def read_tf_record(self, training=False):
-        if training:
-            return tfrecordutil.read_tesnor_ds_from_tfrecords_dir(
-                self._tfrecord_read_map_fn, 
-                self.__dataset_dir, 
-                ss.TRAIN, 
+        input_prefix = ss.TRAIN if training else ss.VAL
+
+        if self.tfrecord_use_interleave and not self.tfrecord_debug_mode:
+            return tfrecordutil.read_tesnor_ds_from_tfrecords_dir_interleave(
+                self._tfrecord_read_map_fn,
+                self.__dataset_dir,
+                input_prefix,
                 compress=self.compress,
-                debug_mode=self.tfrecord_debug_mode,
+                cycle_length=self.tfrecord_interleave_cycle_length,
+                training=training,
             )
-        else:
-            return tfrecordutil.read_tesnor_ds_from_tfrecords_dir(
-                self._tfrecord_read_map_fn, 
-                self.__dataset_dir, 
-                ss.VAL, 
-                compress=self.compress,
-                debug_mode=self.tfrecord_debug_mode,
-            )
+
+        return tfrecordutil.read_tesnor_ds_from_tfrecords_dir(
+            self._tfrecord_read_map_fn, 
+            self.__dataset_dir, 
+            input_prefix, 
+            compress=self.compress,
+            debug_mode=self.tfrecord_debug_mode,
+        )
 
 
     def save_tf_record(self, output_dir, compress=False, size_split=8e9, designated_index=-1):

@@ -63,6 +63,48 @@ def read_tesnor_ds_from_tfrecords_dir(
     return dataset
 
 
+def read_tesnor_ds_from_tfrecords_dir_interleave(
+    example_mapping_fn,
+    input_dir,
+    input_prefix,
+    input_ext=".tfrecord",
+    compress=False,
+    cycle_length=32,
+    block_length=1,
+    training=False,
+):
+    matched_files = []
+
+    for f in tf.io.gfile.listdir(input_dir):
+        if input_prefix in f and input_ext in f:
+            matched_files.append(os.path.join(input_dir, f))
+
+    matched_files = sorted(matched_files)
+
+    compress = "ZLIB" if compress else None
+
+    files_ds = tf.data.Dataset.from_tensor_slices(matched_files)
+
+    if training:
+        files_ds = files_ds.shuffle(len(matched_files), reshuffle_each_iteration=True)
+
+    dataset = files_ds.interleave(
+        lambda path: tf.data.TFRecordDataset(path, compression_type=compress),
+        cycle_length=cycle_length,
+        block_length=block_length,
+        num_parallel_calls=tf.data.experimental.AUTOTUNE,
+        deterministic=not training,
+    )
+
+    options = tf.data.Options()
+    options.experimental_deterministic = not training
+
+    dataset = dataset.with_options(options)
+    dataset = dataset.map(example_mapping_fn, num_parallel_calls=tf.data.experimental.AUTOTUNE)
+
+    return dataset
+
+
 def read_tesnor_ds_from_tfrecords_dir_parallel(
     example_mapping_fn, 
     input_dir, 
