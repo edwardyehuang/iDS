@@ -45,6 +45,9 @@ class Coconut(PanopticDataset):
 
         self.__image_name_map = None
 
+        self.tfrecord_interleave_cycle_length = 8
+        
+
     def load_data_paths(self, dataset_dir):
 
         train_list_path = os.path.join(dataset_dir, TRAIN_FILENAME)
