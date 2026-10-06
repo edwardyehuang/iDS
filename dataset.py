@@ -50,6 +50,11 @@ class Dataset(object):
         self.random_erase = True
         self.random_jepg_quality = False
 
+        # Label-aware RandAugment for segmentation (off by default).
+        self.seg_rand_augment = False
+        self.seg_rand_augment_num_layers = 2
+        self.seg_rand_augment_magnitude = 9.0
+
         self.swap_trainval = False
 
         self.compress = True
@@ -307,6 +312,9 @@ class Dataset(object):
             scale_factor_step_size=self.scale_factor_step_size,
             random_brightness=self.random_brightness,
             photo_metric_distortions=self.photo_metric_distortion,
+            seg_rand_augment=self.seg_rand_augment,
+            seg_rand_augment_num_layers=self.seg_rand_augment_num_layers,
+            seg_rand_augment_magnitude=self.seg_rand_augment_magnitude,
             random_erase=self.random_erase,
             random_noisy_eval_level=self.random_noisy_eval_level,
         )

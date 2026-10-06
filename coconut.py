@@ -43,6 +43,10 @@ class Coconut(PanopticDataset):
         self.val_image_count = VAL_IMAGE_COUNT
         self.compress = True
 
+        # Thing/stuff boundary (see the NUM_CLASS comment above): stuff
+        # regions are canonicalized to one segment per class at decode time.
+        self.num_thing_classes = 80
+
         self.__image_name_map = None
 
 
