@@ -42,7 +42,11 @@ class PanopticDataset(Dataset):
         # before the standard augment pipeline.
         self.panoptic_copy_paste = False
         self.panoptic_copy_paste_prob = 0.5
-        self.panoptic_copy_paste_shuffle_buffer = 1024
+        # Donor decorrelation comes from the interleave reader itself (shard
+        # order is shuffled per iterator with reshuffle_each_iteration=True),
+        # so the record-level buffer only needs to be small; large values just
+        # pin decoded full-resolution (image, label) tensors in host RAM.
+        self.panoptic_copy_paste_shuffle_buffer = 256
         self.panoptic_copy_paste_num_thing_classes = 80
 
     def _canonicalize_stuff_instances(self, label_tensor):
