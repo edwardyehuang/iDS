@@ -48,6 +48,11 @@ class PanopticDataset(Dataset):
         # pin decoded full-resolution (image, label) tensors in host RAM.
         self.panoptic_copy_paste_shuffle_buffer = 256
         self.panoptic_copy_paste_num_thing_classes = 80
+        # Donor jitter range multiplier (official deeplab2
+        # panoptic_copy_paste_scale): the donor's scale range =
+        # [min_scale_factor, max_scale_factor] x this, so pasted instances
+        # are systematically smaller than host content.
+        self.panoptic_copy_paste_donor_scale = 0.5
 
     def _canonicalize_stuff_instances(self, label_tensor):
         """Merge stuff regions into one segment per class (canonical panoptic).
@@ -102,6 +107,8 @@ class PanopticDataset(Dataset):
                 num_thing_classes=self.panoptic_copy_paste_num_thing_classes,
                 ignore_label=self.ignore_label,
                 shuffle_buffer_size=self.panoptic_copy_paste_shuffle_buffer,
+                donor_scale_min=self.min_scale_factor * self.panoptic_copy_paste_donor_scale,
+                donor_scale_max=self.max_scale_factor * self.panoptic_copy_paste_donor_scale,
             )
 
         return super().process_tensor_ds(ds, is_training)
