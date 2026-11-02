@@ -30,13 +30,6 @@ class PanopticDataset(Dataset):
 
         self.label_output_mode = SEMANTIC_OUTPUT
 
-        # Thing/stuff class boundary for the panoptic label
-        # canonicalization: subclasses that declare it (e.g. Coconut = 80)
-        # get stuff regions merged into one segment per class (instance id
-        # 0) at decode time — the canonical panoptic convention. None = no
-        # canonicalization (raw instance channel, previous behavior).
-        self.num_thing_classes = None
-
         # Panoptic copy-paste (off by default). Requires label_output_mode ==
         # PANOPTIC_OUTPUT; applied at dataset level on the raw decoded stream,
         # before the standard augment pipeline.
@@ -53,37 +46,6 @@ class PanopticDataset(Dataset):
         # [min_scale_factor, max_scale_factor] x this, so pasted instances
         # are systematically smaller than host content.
         self.panoptic_copy_paste_donor_scale = 0.5
-
-    def _canonicalize_stuff_instances(self, label_tensor):
-        """Merge stuff regions into one segment per class (canonical panoptic).
-
-        Args:
-            label_tensor: An int32 [H, W, 2] label (channel 0 = class id,
-                channel 1 = instance/segment id).
-
-        Returns:
-            An int32 [H, W, 2] label; unchanged when `num_thing_classes`
-            is None. Otherwise stuff pixels (class >= num_thing_classes,
-            which also covers void/ignore_label rows) get instance id 0,
-            thing pixels keep their ids.
-        """
-
-        if self.num_thing_classes is None:
-            return label_tensor
-
-        class_map = label_tensor[..., 0]  # [H, W]
-        instance_map = label_tensor[..., 1]  # [H, W]
-
-        # Void rows (class == ignore_label) satisfy class >=
-        # num_thing_classes, so they land on instance id 0 too — consistent
-        # with the "instance channel is only valid where class != ignore"
-        # convention above.
-        is_stuff = class_map >= self.num_thing_classes  # [H, W]
-        instance_map = tf.where(
-            is_stuff, tf.zeros_like(instance_map), instance_map
-        )  # [H, W]
-
-        return tf.stack([class_map, instance_map], axis=-1)  # [H, W, 2]
 
     def process_tensor_ds(self, ds, is_training=False):
 
@@ -136,7 +98,6 @@ class PanopticDataset(Dataset):
         instance_label = tf.cast(instance_label, tf.int32)
 
         label_tensor = tf.concat([semantic_label, instance_label], axis=-1)
-        label_tensor = self._canonicalize_stuff_instances(label_tensor)
 
         return image_tensor, label_tensor
 
@@ -157,7 +118,6 @@ class PanopticDataset(Dataset):
 
         image = tf.reshape(image, [features[ss.HEIGHT], features[ss.WIDTH], features[ss.DEPTH]])
         label = tf.reshape(label, [features[ss.HEIGHT], features[ss.WIDTH], PANOPTIC_LABEL_CHANNELS])
-        label = self._canonicalize_stuff_instances(label)
 
         return image, label
 
