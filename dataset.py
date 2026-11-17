@@ -59,6 +59,7 @@ class Dataset(object):
 
         self.compress = True
         self.trainval = False
+        self.batch_balance = False
 
         self.shuffle_raw_image_paths = False
 
