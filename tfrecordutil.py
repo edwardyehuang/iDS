@@ -189,8 +189,9 @@ def save_tensor_ds_to_tfrecord(
 
             processed_list = []
 
-    path = "{}-{}{}".format(output_path_with_prefix, split_count, output_ext)
-    save_tfrecord_to_path(processed_list, path)
+    if processed_list:
+        path = "{}-{}{}".format(output_path_with_prefix, split_count, output_ext)
+        save_tfrecord_to_path(processed_list, path)
 
 
 def __save_converted_string(processed_list, output_path, compress=False):
