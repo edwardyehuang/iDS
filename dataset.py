@@ -237,7 +237,7 @@ class Dataset(object):
 
     @tf.autograph.experimental.do_not_convert
     def _tfrecord_write_map_fn(self, image_tensor, label_tensor):
-        image_shape = tf.shape(image_tensor)
+        image_shape = tf.shape(image_tensor).numpy().tolist()
 
         features = dict()
 

@@ -6,6 +6,7 @@
 import sys
 import os
 
+import numpy as np
 import tensorflow as tf
 
 import gc
@@ -221,5 +222,8 @@ def bytes_feature(tensor):
 
 
 def int64_feature(value):
-    """Returns an int64_list from a bool / enum / int / uint."""
+    """Returns an int64_list from a scalar Tensor, NumPy, or Python value."""
+    if tf.is_tensor(value):
+        value = value.numpy()
+    value = np.asarray(value).item()
     return tf.train.Feature(int64_list=tf.train.Int64List(value=[value]))
