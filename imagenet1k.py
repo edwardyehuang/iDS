@@ -1,5 +1,4 @@
 import os
-from functools import partial
 
 import numpy as np
 import tensorflow as tf
@@ -396,48 +395,36 @@ class ImageNet1K(Dataset):
 			name=pipeline_name,
 		)
 
-	def configure_model(self, distribute_strategy, model, epsilon=1e-6):
-		from iseg.losses.mask_loss import MaskLoss
-		from iseg.data_process.augments.classification_batch_mix_augment import ClassificationBatchMixAugment
+	def create_training_adapter(self, epsilon=1e-6):
+		from ids.classification_training import ClassificationLossConfig, ClassificationTrainingAdapter
 
-		with distribute_strategy.scope():
-			mixup_enabled = (
-				self.classification_mixup_alpha > 0 + epsilon and
-				self.classification_mixup_prob > 0 + epsilon
-			)
+		mixup_enabled = (
+			self.classification_mixup_alpha > 0 + epsilon and
+			self.classification_mixup_prob > 0 + epsilon
+		)
 
-			cutmix_enabled = (
-				self.classification_cutmix_alpha > 0 + epsilon and
-				self.classification_cutmix_prob > 0 + epsilon
-			)
+		cutmix_enabled = (
+			self.classification_cutmix_alpha > 0 + epsilon and
+			self.classification_cutmix_prob > 0 + epsilon
+		)
 
-			batch_mix_enabled = mixup_enabled or cutmix_enabled
-			loss_label_smoothing = float(self.classification_label_smoothing) if batch_mix_enabled else 0.0
+		batch_mix_enabled = mixup_enabled or cutmix_enabled
+		loss_label_smoothing = float(self.classification_label_smoothing) if batch_mix_enabled else 0.0
 
-			model.custom_main_loss_fn = partial(
-				MaskLoss,
-				use_dice_loss=False,
+		return ClassificationTrainingAdapter(
+			num_class=self.num_class,
+			mixup_alpha=float(self.classification_mixup_alpha),
+			mixup_prob=float(self.classification_mixup_prob),
+			cutmix_alpha=float(self.classification_cutmix_alpha),
+			cutmix_prob=float(self.classification_cutmix_prob),
+			mix_switch_prob=float(self.classification_mix_switch_prob),
+			batch_label_smoothing=float(self.classification_label_smoothing),
+			loss_config=ClassificationLossConfig(
 				from_logits=True,
-				from_soft_label=True, # ClassificationBatchMixAugment always produces soft labels.
+				from_soft_label=True,
 				label_smoothing=loss_label_smoothing,
-			)
-
-			model.post_batch_augment = ClassificationBatchMixAugment(
-				num_class=int(getattr(model, "num_class", self.num_class)),
-				mixup_alpha=float(self.classification_mixup_alpha),
-				mixup_prob=float(self.classification_mixup_prob),
-				cutmix_alpha=float(self.classification_cutmix_alpha),
-				cutmix_prob=float(self.classification_cutmix_prob),
-				switch_prob=float(self.classification_mix_switch_prob),
-				label_smoothing=float(self.classification_label_smoothing),
-			)
-
-			print(
-				"Configured ImageNet classification recipe: "
-				f"mixup_alpha={self.classification_mixup_alpha}, "
-				f"cutmix_alpha={self.classification_cutmix_alpha}, "
-				f"label_smoothing={loss_label_smoothing}"
-			)
+			),
+		)
 			
 
 	def _tfrecord_read_map_fn(self, example_proto):

@@ -39,10 +39,17 @@ class VOCTest(Dataset):
         return self.__get_data_paths(test_list_path, image_dir), None
 
     def load_tf_data(self, training=False):
+        if self.use_tfrecord:
+            return super().load_tf_data(training=training)
 
-        (test_images_paths, _), _ = self.load_data()
-
-        return (self.load_and_process_tensor_ds_from_path(test_images_paths, None, is_training=False), None)
+        (test_images_paths, _), _ = self.load_data_paths(self.dataset_dir)
+        self.val_image_count = len(test_images_paths)
+        ds = tf.data.Dataset.from_tensor_slices(test_images_paths)
+        ds = ds.map(
+            lambda path: self.load_tensor_from_path(path, None),
+            num_parallel_calls=tf.data.experimental.AUTOTUNE,
+        )
+        return None, self.process_tensor_ds(ds, is_training=False)
 
     def __get_data_paths(self, names_list_path, images_dir):
 

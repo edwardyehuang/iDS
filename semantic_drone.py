@@ -2,8 +2,6 @@ import os
 import numpy as np
 import tensorflow as tf
 
-import keras
-
 import iseg.static_strings as ss
 import tqdm
 
@@ -269,7 +267,7 @@ class SemanticDrone(Dataset):
 
         label_image = label_image.quantize(len(get_colormap()), palette=pal_image)
 
-        label_array = keras.preprocessing.image.img_to_array(label_image, "channels_last")
+        label_array = np.asarray(label_image)[..., np.newaxis]
 
         label_image.close()
         pal_image.close()

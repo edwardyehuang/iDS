@@ -56,7 +56,7 @@ def apply_colormap_to_dir(input_dir, output_dir=None, colormap=None):
 
         img = img.convert("P")
 
-        img.putpalette(colormap)
+        img.putpalette(colormap.reshape(-1).tolist())
         img.save(output_path, format="PNG")
 
         counter += 1
